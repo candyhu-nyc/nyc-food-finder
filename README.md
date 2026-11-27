@@ -18,6 +18,20 @@ This project was inspired by my interest in using technology to make essential c
 - Display a helpful message when no resources are found.
 - Simple and user-friendly web interface.
 
+## Application Screenshots
+
+### All Boroughs
+
+Display all food assistance resources across New York City's five boroughs.
+
+![All Boroughs](screenshots/all-boroughs.png)
+
+### Filter by Borough - Manhattan
+
+Dynamically filter food assistance resources by the selected borough.
+
+![Manhattan Filter](screenshots/manhattan-filter.png)
+
 ## Tech Stack
 
 ### Frontend
