@@ -1,111 +1,217 @@
-# NYC Food Finder
+
+# NYC Food Finder 2.0
+
+An AI-powered full-stack web application that helps people find free food assistance resources across New York City's five boroughs.
 
 ## Project Overview
 
-NYC Food Finder is a full-stack web application designed to help people find free food assistance resources across New York City's five boroughs.
+NYC Food Finder combines a structured food resource database with an AI-powered assistant using the Anthropic Claude API.
 
-The application allows users to browse food assistance organizations and filter resources by borough through a simple and user-friendly interface.
+Users can browse food assistance organizations, filter resources by borough, and ask questions in their preferred language through a simple web interface.
 
 ## Motivation
 
-This project was inspired by my interest in using technology to make essential community services more accessible. My goal is to help people find food assistance information more easily.
+This project was inspired by my interest in using technology to make essential community services more accessible.
+
+My goal is to explore how software engineering and AI can work together to help people access useful information, reduce language barriers, and make everyday services more accessible.
+
 ## Features
 
+### Food Resource Finder
+
 - Browse food assistance resources across New York City's five boroughs.
-- Filter food resources by borough.
+- Filter resources by borough.
 - Retrieve resource data from a MySQL database through a REST API.
 - Display search results dynamically without reloading the page.
 - Display a helpful message when no resources are found.
-- Simple and user-friendly web interface.
+
+### AI-Powered Food Assistance
+
+- Integration with the Anthropic Claude API.
+- Natural language food assistance queries.
+- Multilingual support.
+- Database-grounded AI responses.
+- System prompts designed to reduce hallucinations.
+- Restrictions on unrelated questions.
+- Graceful error handling when the AI service is unavailable.
+- Frontend and backend input validation.
+- Loading indicators and duplicate-click prevention.
+
 
 ## Application Screenshots
 
+### AI-Powered Food Assistance - English
+
+Natural language food assistance queries powered by the Anthropic Claude API.
+
+![English AI Query](screenshots/ai-query-english.png)
+
+### Multilingual AI Assistance - Chinese
+
+Chinese-language queries and responses help reduce language barriers when accessing community resources.
+
+![Chinese AI Query](screenshots/ai-query-chinese.png)
+
 ### All Boroughs
 
-Display all food assistance resources across New York City's five boroughs.
+Browse food assistance resources across New York City's five boroughs.
 
 ![All Boroughs](screenshots/all-boroughs.png)
 
 ### Filter by Borough - Manhattan
 
-Dynamically filter food assistance resources by the selected borough.
+Dynamically filter food assistance resources by borough.
 
 ![Manhattan Filter](screenshots/manhattan-filter.png)
+
 
 ## Tech Stack
 
 ### Frontend
+
 - HTML5
 - CSS3
 - JavaScript (Fetch API)
 
 ### Backend
+
 - Java 21
 - Spring Boot 4.0.9
 - Spring Web MVC
 - Spring Data JPA
 - REST API
+- Maven
 
 ### Database
+
 - MySQL 8.4
 
+### Artificial Intelligence
+
+- Anthropic Claude API
+- Claude Haiku 5.5
+- Anthropic Java SDK 3.13.0
+- Prompt Engineering
+- Database Context Injection
+
 ### Development Tools
+
 - IntelliJ IDEA
-- Maven
 - MySQL Workbench
 - Git
+- GitHub
+- curl
 
 ## System Architecture
 
-The application follows a layered architecture that separates the presentation, business logic, and data access layers.
+The application follows a layered architecture that separates presentation, business logic, data access, and AI integration.
 
 ```text
 Frontend (HTML / CSS / JavaScript)
               |
               v
-REST Controller
-              |
-              v
-Service Layer
-              |
-              v
-Repository Layer
-              |
-              v
-MySQL Database
+       REST Controllers
+          /        \
+         v          v
+FoodResourceService  ClaudeService
+         ^          |
+         |__________|
+         |          |
+         v          v
+    Repository   Claude API
+         |
+         v
+   MySQL Database
 ```
 
-- Controller: Handles HTTP requests and returns JSON responses.
-- Service: Handles business logic and resource filtering.
-- Repository: Retrieves data from the MySQL database using Spring Data JPA.
+- Controller: Handles HTTP requests, input validation, and responses.
+- FoodResourceService: Handles resource retrieval and filtering.
+- ClaudeService: Retrieves database context, constructs prompts, calls the Claude API, and processes AI responses.
+- Repository: Retrieves data from MySQL using Spring Data JPA.
 - Model: Represents food resource entities.
+
+## AI Request Workflow
+
+1. The user submits a question through the web interface.
+2. JavaScript sends an HTTP POST request to the backend.
+3. ClaudeController validates the input.
+4. ClaudeService retrieves food resource data from MySQL.
+5. The resource data is combined with a structured system prompt.
+6. Claude generates a response based on the supplied context.
+7. The response is returned to the frontend and displayed to the user.
 
 ## API Endpoints
 
 | HTTP Method | Endpoint | Description |
 |-------------|----------|-------------|
 | GET | /resources | Retrieve all food resources |
-| GET | /resources?borough=Manhattan | Retrieve resources by borough |
+| GET | /resources?borough=Manhattan | Filter resources by borough |
+| POST | /api/ask | Submit a natural language question |
 
-### Example Request
+### AI Request Example
 
 ```http
-GET http://localhost:8080/resources?borough=Manhattan
+POST /api/ask
+Content-Type: application/json
 ```
-
-### Example Response
 
 ```json
-[
-    {
-        "id": 1,
-        "name": "Food Bank For NYC Community Kitchen",
-        "borough": "Manhattan"
-    }
-]
+{
+    "question": "Where can I find free food in Queens?"
+}
 ```
 
-The response is an illustrative example. Actual IDs and resource records may vary.
+The AI endpoint returns a plain-text response.
+
+### HTTP Status Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Successful request |
+| 400 | Missing, blank, or excessively long question |
+| 503 | AI service unavailable |
+
+## Responsible AI and Safety
+
+The application incorporates basic safeguards to improve the reliability and responsible use of AI-generated information.
+
+- Supply database records as context for AI responses.
+- Instruct the model not to invent organizations, addresses, or opening hours.
+- Restrict responses to food assistance-related questions.
+- Acknowledge missing resource information.
+- Encourage users to verify service availability before visiting.
+- Validate user input on both the frontend and backend.
+- Limit questions to 500 Java string-length units.
+- Limit the maximum AI output to 512 tokens.
+- Handle API failures without exposing internal error details.
+- Store API keys and database passwords in environment variables.
+
+These safeguards reduce risks but do not guarantee that every AI response is accurate or that all prompt injection attempts will be prevented.
+
+## Testing
+
+Manual functional, integration, and regression testing was performed during development.
+
+| Test Scenario | Result |
+|---------------|--------|
+| English food assistance query | Passed |
+| Chinese food assistance query | Passed |
+| Out-of-area query | Tested |
+| Unrelated question | Passed |
+| Basic prompt injection attempt | Passed |
+| Frontend empty input validation | Passed |
+| Backend empty input validation | Passed |
+| Missing question field | Passed |
+| Question exceeding length limit | Passed |
+| Valid API request - HTTP 200 | Passed |
+| Invalid API key - HTTP 503 | Passed |
+| Borough filtering regression test | Passed |
+| Dependency upgrade regression test | Passed |
+
+Security-related dependency warnings identified during development were reviewed, and Jackson and OpenTelemetry dependencies were upgraded.
+
+These tests represent initial MVP validation rather than comprehensive security or production-readiness testing.
+
 ## Getting Started
 
 ### Prerequisites
@@ -113,11 +219,17 @@ The response is an illustrative example. Actual IDs and resource records may var
 - Java 21
 - MySQL 8.4
 - Git
+- Anthropic API account and API key
 - IntelliJ IDEA (optional)
 
-### 1. Set Up the Database
+### 1. Clone the Repository
 
-Create a MySQL database and a table for food resources.
+```bash
+git clone https://github.com/candyhu-nyc/nyc-food-finder.git
+cd nyc-food-finder
+```
+
+### 2. Set Up the Database
 
 ```sql
 CREATE DATABASE community_food_finder;
@@ -131,7 +243,7 @@ CREATE TABLE food_resources (
 );
 ```
 
-### 2. Insert Sample Data
+### 3. Insert Sample Data
 
 ```sql
 INSERT INTO food_resources (name, borough)
@@ -143,15 +255,20 @@ VALUES
     ('Project Hospitality', 'Staten Island');
 ```
 
-### 3. Configure the Database Connection
+### 4. Configure Environment Variables
 
-Update the database username and URL in
-`src/main/resources/application.properties` if needed.
+Set the following environment variables in your local development environment or IntelliJ IDEA run configuration.
 
-Set the `DB_PASSWORD` environment variable with your own
-MySQL password.
+| Variable | Description |
+|----------|-------------|
+| DB_PASSWORD | Your MySQL database password |
+| ANTHROPIC_API_KEY | Your Anthropic API key |
 
-### 4. Run the Application
+Update the database URL and username in `src/main/resources/application.properties` if necessary.
+
+Never commit actual API keys or database passwords to GitHub.
+
+### 5. Run the Application
 
 On macOS or Linux:
 
@@ -159,31 +276,48 @@ On macOS or Linux:
 ./mvnw spring-boot:run
 ```
 
-### 5. Open the Application
+### 6. Open the Application
 
 Visit http://localhost:8080 in your web browser.
 
+
+## AI-Assisted Development
+
+This project was developed using an AI-assisted development workflow, combining human judgment with AI capabilities.
+
+AI tools were used to support architecture design, code generation, debugging, prompt engineering, and security review.
+
+My contributions included defining project requirements, setting up the development environment, implementing and configuring features with AI assistance, conducting functional testing, and evaluating AI-generated responses.
+
+Through this project, I gained practical experience in AI integration, prompt engineering, and responsible AI development.
+
 ## Known Limitations
 
-- The current version is an MVP intended for demonstration
-  and learning purposes.
-- The database contains a limited set of food assistance
-  organizations.
+- The application is a locally running MVP intended for demonstration and learning.
+- The database contains a limited set of food assistance organizations.
 - Resource information is not updated in real time.
-- Addresses, opening hours, and contact information are
-  not yet available.
-- A known security vulnerability remains in the transitive
-  android-json test dependency (CVE-2026-110974).
-  This dependency is limited to the test scope and will
-  be addressed in a future release.
+- Addresses, opening hours, and contact information are not yet available.
+- AI-generated responses may contain inaccuracies.
+- API usage requires an internet connection and may incur costs.
+- Authentication and API rate limiting have not yet been implemented.
+- Automated test coverage and comprehensive security testing remain future work.
+- The previously identified android-json test dependency vulnerability (CVE-2026-110974) has not yet been re-evaluated.
+
 ## Future Improvements
 
-- Expand the food resource database across all five boroughs.
+- Expand and regularly update the food resource database.
 - Add addresses, opening hours, and contact information.
 - Integrate an interactive map for location-based searches.
-- Add search functionality by ZIP code and organization name.
+- Add ZIP code and organization name searches.
 - Improve mobile responsiveness and accessibility.
-- Implement error handling and automated testing.
-- Explore AI-powered assistance to help users find
-  relevant food resources more easily.
+- Improve AI response evaluation and reliability.
+- Implement API rate limiting.
+- Add automated unit and integration tests.
 - Deploy the application to a cloud platform.
+
+## Project Evolution
+
+| Version | Features |
+|---------|----------|
+| 1.0 | Full-stack food resource browsing and borough filtering |
+| 2.0 | Claude API integration, multilingual AI assistance, input validation, exception handling, and security improvements |

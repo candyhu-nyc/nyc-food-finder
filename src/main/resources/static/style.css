@@ -14,3 +14,61 @@ h1 {
     border-radius: 10px;
     margin-bottom: 12px;
 }
+#ai-assistant {
+    background-color: white;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid #cce3d9;
+    margin-bottom: 30px;
+}
+
+#ai-assistant h2 {
+    color: #176b50;
+    margin-top: 0;
+}
+
+#ai-question {
+    width: 100%;
+    min-height: 90px;
+    padding: 12px;
+    border: 1px solid #cce3d9;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    box-sizing: border-box;
+    resize: vertical;
+}
+
+#ask-ai {
+    background-color: #176b50;
+    color: white;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+#ask-ai:hover {
+    background-color: #12543f;
+}
+
+#ask-ai:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#ai-response {
+    margin-top: 20px;
+    padding: 16px;
+    background-color: #f0f7f4;
+    border-radius: 8px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#ai-response:empty {
+    display: none;
+}

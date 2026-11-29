@@ -8,10 +8,23 @@
 <body>
     <h1>NYC Food Finder</h1>
     <p>Find free food assistance resources in New York City.</p>
+    <section id="ai-assistant">
+        <h2>AI Food Assistance Assistant</h2>
+
+        <p>Ask a question in your preferred language.</p>
+
+        <textarea id="ai-question"
+                  aria-label="Your food assistance question"
+                  placeholder="Where can I find free food in Queens?"></textarea>
+
+        <button id="ask-ai" type="button">Ask AI</button>
+
+        <div id="ai-response" aria-live="polite"></div>
+    </section>
     <label for="borough">Choose a borough:</label>
 
     <select id="borough">
-        <option value="">All Borough</option>
+        <option value="">All Boroughs</option>
         <option value="Manhattan">Manhattan</option>
         <option value="Brooklyn">Brooklyn</option>
         <option value="Queens">Queens</option>
