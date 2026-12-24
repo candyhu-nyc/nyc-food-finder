@@ -23,4 +23,16 @@ public class FoodResourceController {
         return foodResourceService.getResources(borough);
     }
 
+    @GetMapping("/resources/nearby")
+    public List<FoodResource> findNearbyResources(
+            @RequestParam("latitude") double latitude,
+            @RequestParam("longitude") double longitude,
+            @RequestParam("radius") double radius
+            ) {
+
+        return foodResourceService.findNearbyResources(latitude, longitude, radius);
+    }
+
+
+
 }

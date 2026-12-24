@@ -30,6 +30,8 @@ public class ClaudeService {
             resourceContext.append(resource.getName())
                     .append(" - ")
                     .append(resource.getBorough())
+                    .append("-")
+                    .append(resource.getAddress())
                     .append("\n");
         }
 
