@@ -26,6 +26,7 @@ public class ClaudeController {
                       HttpServletRequest httpRequest) {
         String question = request.get("question");
         String ipAddress = httpRequest.getRemoteAddr();
+        System.out.println("Rate limit IP: " + ipAddress);
 
         if (question == null || question.isBlank()) {
             throw new ResponseStatusException(
