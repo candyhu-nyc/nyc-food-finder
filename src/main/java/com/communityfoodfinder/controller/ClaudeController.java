@@ -25,7 +25,12 @@ public class ClaudeController {
     public String ask(@RequestBody Map<String, String> request,
                       HttpServletRequest httpRequest) {
         String question = request.get("question");
-        String ipAddress = httpRequest.getRemoteAddr();
+        String ipAddress = httpRequest.getHeader("X-Real-IP");
+
+        if (ipAddress == null || ipAddress.isBlank()) {
+            ipAddress = httpRequest.getRemoteAddr();
+        }
+
         System.out.println("Rate limit IP: " + ipAddress);
 
         if (question == null || question.isBlank()) {
