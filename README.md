@@ -4,7 +4,9 @@
 
 NYC Food Finder combines a searchable MySQL resource directory, location-based search, an interactive map, and a multilingual AI assistant powered by the Anthropic Claude API. The goal is to make community information easier to discover and understand.
 
-> **Project status:** The application has been built and tested locally. Public cloud deployment is in progress; a live demo URL is not yet available. Resource listings are sample project data and are **not** a verified, real-time directory. Contact organizations to confirm eligibility, hours, and service availability.
+**Live Demo:** [NYC Food Finder on Railway](https://nyc-food-finder-production.up.railway.app/)
+
+> **Project status:** Deployed on Railway with a cloud-hosted MySQL database. The directory contains 10 real food assistance organizations across all five boroughs, with names, addresses and ZIP codes checked against public sources and coordinates calibrated using NYC GeoSearch. This is a limited, manually maintained directory, not a real-time availability service. Please confirm service availability, hours and eligibility with the organization before visiting.
 
 ## Why I Built This
 
@@ -35,7 +37,15 @@ I wanted to explore how software engineering and AI could make essential communi
 - Apply prompt instructions to avoid inventing organizations, addresses, or opening hours and to stay within the food-assistance domain.
 - Render Markdown-formatted AI answers using **Marked** and sanitize the generated HTML using **DOMPurify**.
 - Show loading and error messages, and prevent duplicate button submissions.
-- Validate questions on the frontend and backend, including a **500-character input limit** and a **512-output-token limit** for Claude requests.
+- Validate questions on the frontend and backend, including a **500 Java string-unit input limit** and a **512-output-token limit** for Claude requests.
+
+### Server-Side Rate Limiting
+
+- Apply fixed-window limits to the AI endpoint: **5 requests per client IP per 60 seconds**, **30 requests globally per 60 seconds**, and **300 requests globally per 24-hour window**.
+- Return HTTP `429 Too Many Requests` when a limit is reached.
+- Use synchronized updates, a `ConcurrentHashMap`, and scheduled cleanup of expired records; cap tracked IPs at 10,000.
+- Use the Railway reverse proxy's `X-Real-IP` header, with a remote-address fallback. Forwarded headers must be trusted only within the intended proxy deployment.
+- Keep counters in application memory; these safeguards limit admitted requests, not actual billing, and reset on process restart.
 
 ### Responsive UI
 
@@ -84,32 +94,40 @@ A responsive interface designed for desktop and mobile browsers.
 | Database | MySQL 8.4 |
 | AI | Anthropic Claude API, Anthropic Java SDK 3.13.0, Claude Haiku 5.5 |
 | AI response rendering | Marked, DOMPurify |
-| Build and development | Maven Wrapper, IntelliJ IDEA, MySQL Workbench, Git, GitHub, curl |
+| Testing | JUnit 5, Mockito, Maven, curl |
+| Deployment | Railway (Spring Boot application and MySQL service) |
+| Build and development | Maven Wrapper, IntelliJ IDEA, MySQL Workbench, Git, GitHub |
 
 ## Architecture
 
 The application separates HTTP request handling, business logic, persistence, and external AI integration.
 
 ```text
-Browser (HTML / CSS / JavaScript)
-    |  Fetch API           |  Geolocation + Leaflet
-    v                      v
-Spring Boot REST Controllers
-    |                         |
-    v                         v
-FoodResourceService        ClaudeService
-    |                         |      |
-    |                         |      +--> Anthropic Claude API
-    |                         |
-    +----> JPA Repository <---+
+Browser (HTML / CSS / JavaScript, Geolocation, Leaflet)
                  |
-                 v
-             MySQL
+             Fetch API
+                 |
+     +-----------+-----------+
+     |                       |
+FoodResourceController   ClaudeController
+     |                       |
+     |                       +---> RateLimitService (request check)
+     |                       |
+     |                  ClaudeService ----> Anthropic Claude API
+     |                       |
+     +----------+------------+
+                |
+       FoodResourceService
+                |
+          JPA Repository
+                |
+              MySQL
 ```
 
 - **Controllers:** Expose HTTP endpoints and validate incoming requests.
 - **FoodResourceService:** Retrieves resources, filters nearby matches by distance, and orders results.
 - **DistanceCalculator:** Computes geographic distance using the Haversine formula.
+- **RateLimitService:** Checks per-IP and global request budgets before calling the AI service.
 - **ClaudeService:** Assembles resource context, sends requests to Claude, and handles AI service errors.
 - **Repository / model:** Manage database access and food resource records through JPA.
 
@@ -123,7 +141,7 @@ FoodResourceService        ClaudeService
 ### AI Request Workflow
 
 1. The user submits a natural-language question.
-2. `POST /api/ask` receives and validates the question.
+2. `POST /api/ask` validates the question and checks server-side request limits.
 3. `ClaudeService` loads resource context from the database and constructs the system prompt.
 4. The backend calls Claude and returns a **plain-text Markdown** response.
 5. The frontend converts the Markdown to HTML, sanitizes it with DOMPurify, and displays the result.
@@ -145,7 +163,26 @@ curl -i -X POST http://localhost:8080/api/ask \
   -d '{"question":"Where can I find free food in Queens?"}'
 ```
 
-`POST /api/ask` returns a plain-text response. Valid requests return `200 OK`; blank or overly long questions return `400 Bad Request`; supported AI service failure handling returns `503 Service Unavailable`.
+`POST /api/ask` returns a plain-text response.
+
+| Status | Meaning |
+| --- | --- |
+| `200 OK` | Successful request |
+| `400 Bad Request` | Missing, blank or overly long question |
+| `429 Too Many Requests` | Request limit exceeded |
+| `503 Service Unavailable` | AI service temporarily unavailable |
+
+## Resource Data and Verification
+
+The directory includes 10 real food assistance locations across NYC's five boroughs. Each record stores the organization name, borough, street address, ZIP code, latitude and longitude (plus a database ID).
+
+- Organization names, addresses and ZIP codes were reviewed against organization websites and the [NYC HRA active food provider directory](https://www.nyc.gov/assets/hra/downloads/pdf/services/efap/CFC_ACTIVE.pdf).
+- Address coordinates were compared with [NYC GeoSearch](https://geosearch.planninglabs.nyc/docs/) and calibrated for the interactive map and distance-based search.
+- The local and Railway databases were updated and the coordinates were synchronized in the initialization script.
+- Data review and post-update regression testing: December 2026.
+- Coordinates describe address locations, not necessarily the precise entrance for food distribution.
+
+The directory does not currently include operating hours, phone numbers or eligibility rules. Visitors should contact organizations directly to confirm current service availability, hours and requirements. Directory records are not updated in real time.
 
 ## Run Locally
 
@@ -165,13 +202,13 @@ cd nyc-food-finder
 
 ### 2. Initialize a fresh database
 
-The tracked `sql/init.sql` contains the full seven-column table schema and ten starter food resource records. Run it **only against a fresh database**; its insert statements are not designed to be re-run on an existing populated table.
+The tracked `sql/init.sql` contains the full seven-column table schema and ten food resource records. Run it **only against a fresh database**; its insert statements are not designed to be re-run on an existing populated table.
 
 ```bash
 mysql -u root -p < sql/init.sql
 ```
 
-The SQL script creates the `community_food_finder` database if necessary, creates the `food_resources` table if absent, and inserts the starter records. It is not a migration tool.
+The SQL script creates the `community_food_finder` database if necessary, creates the `food_resources` table if absent, and inserts the initial directory records. It is not a migration tool.
 
 ### 3. Configure credentials
 
@@ -179,10 +216,13 @@ The application uses environment variables instead of hardcoded secrets.
 
 | Variable | Purpose |
 | --- | --- |
+| `DB_URL` | JDBC connection URL (default: `jdbc:mysql://localhost:3306/community_food_finder`) |
+| `DB_USERNAME` | MySQL username (default: `root`) |
 | `DB_PASSWORD` | Password for the configured MySQL account |
 | `ANTHROPIC_API_KEY` | Anthropic API key used by the backend |
+| `PORT` | HTTP server port (default: `8080`) |
 
-Set these variables in your IDE's run configuration or shell session. The current development configuration assumes MySQL at `localhost:3306`, the `community_food_finder` database, and the local `root` account. Adjust `src/main/resources/application.properties` for your environment. A dedicated, least-privilege database account is recommended for deployment.
+Set these variables in your IDE's run configuration or shell session. The current development configuration assumes MySQL at `localhost:3306`, the `community_food_finder` database, and the local `root` account. Use environment variable overrides to configure your environment; the defaults are defined in `src/main/resources/application.properties`. A dedicated, least-privilege database account is recommended for deployment.
 
 **Never commit real credentials, `.env` files, or IDE run configurations containing secrets.**
 
@@ -197,6 +237,15 @@ On macOS or Linux:
 
 Open **http://localhost:8080** in your browser.
 
+## Cloud Deployment
+
+The Spring Boot application and MySQL database run on Railway. The application reads connection credentials, the Anthropic API key and the assigned HTTP port through environment variables.
+
+- Live application: [NYC Food Finder](https://nyc-food-finder-production.up.railway.app/)
+- Source code: [GitHub repository](https://github.com/candyhu-nyc/nyc-food-finder)
+
+The public demo relies on hosting and API availability. AI requests may be temporarily limited or unavailable; the resource directory is independent of the AI endpoint.
+
 ## Testing
 
 Development included manual functional and regression testing of borough filters, nearby searches at several radii, map markers, denied geolocation permission, multilingual AI responses, and mobile layouts.
@@ -209,43 +258,73 @@ Backend validation was also tested directly with `curl`:
 | AI question longer than 500 Java string units | `HTTP 400` |
 | Valid Queens resource question | `HTTP 200` and relevant database-grounded response |
 
-A local Maven package build completed successfully. The Maven test run reported **1 test executed, 0 failures, 0 errors**. This is limited automated coverage, not proof of complete production readiness. The standalone distance-calculation checks were run manually and are not yet JUnit tests.
+### Automated Unit Tests
+
+The `RateLimitServiceTest` suite contains **10 JUnit tests**, all reported passing during local development. Mockito is used to control time without waiting for real windows to expire.
+
+| Test scenario | Result |
+| --- | --- |
+| First request allowed | Passed |
+| Sixth request from the same IP blocked | Passed |
+| Independent limits for different IPs | Passed |
+| 60-second window expiry and reset | Passed |
+| Global request limit | Passed |
+| 24-hour request limit | Passed |
+| 24-hour window expiry and reset | Passed |
+| Maximum tracked-IP capacity | Passed |
+| Cleanup of expired records | Passed |
+| Concurrent requests respect the per-IP limit | Passed |
+
+Run the isolated rate-limiting suite:
+
+```bash
+./mvnw -Dtest=RateLimitServiceTest test
+```
+
+### Cloud and Regression Testing
+
+- Tested the deployed AI endpoint: five permitted requests from the same IP followed by HTTP 429, with access restored after the time window expired.
+- Tested a forged forwarded-header scenario; the tested requests remained subject to the per-IP limit. This is not a comprehensive proxy-security assessment.
+- After coordinate calibration, confirmed that all 10 resources load, map markers and popups display, borough filtering works, nearby search and distance sorting work, and the AI assistant returns relevant resource information.
+
+The application also includes a Spring Boot context-loading test. Standalone distance-calculation checks were performed manually; comprehensive automated coverage of geospatial search and API integration remains future work.
 
 ## Responsible AI, Security, and Limitations
 
 - The AI assistant uses a small, manually maintained set of resource records; answers may be incorrect or incomplete.
-- The current database contains **10 example listings covering all five boroughs**. Records, addresses, geographic coordinates, eligibility, and services are not continuously verified or updated.
+- The directory contains **10 real food assistance locations covering all five boroughs**. Address information was reviewed against public sources, but records are not continuously re-verified.
 - Opening hours, phone numbers, and eligibility requirements are not currently provided. Users should contact organizations before visiting.
 - The system prompt provides behavioral guidance, but it cannot guarantee factual correctness or prevent all prompt-injection attempts.
 - The backend enforces question-length validation; the frontend sanitizes rendered AI Markdown using DOMPurify.
 - API credentials are held in environment variables. Dependencies should be reviewed and updated as needed.
-- **Authentication and server-side request rate limiting are not implemented.** The AI endpoint must have appropriate abuse and spending protections before unrestricted public deployment.
+- Server-side request throttling and output-token limits help reduce abuse and API usage. Authentication, persistent/distributed limits, comprehensive monitoring and guaranteed spending controls are not implemented.
 - Automated test coverage, security review, and deployment monitoring are not yet comprehensive.
-- The application is currently a **local MVP**, not a verified public emergency-services directory.
+- The application is a publicly deployed MVP for community-resource discovery and demonstration, not a comprehensive or real-time emergency-services directory.
 
 ## Future Improvements
 
-- Deploy the application to a cloud platform and verify the live environment.
-- Implement server-side rate limiting, monitoring, and API cost controls.
-- Expand and verify food resource coverage; add opening hours, contact details, and eligibility information.
+- Expand the directory to include more food assistance organizations across all five boroughs.
+- Add opening hours, contact details and eligibility information, and establish a regular data-verification process.
+- Improve deployment monitoring, persistent/distributed rate limiting, and API cost controls.
 - Add search by ZIP code and organization name.
 - Improve map behavior, accessibility, and geolocation error-state clarity.
-- Add JUnit unit tests and isolated integration tests for resource filtering and distance calculations.
+- Expand JUnit coverage and add isolated integration tests for resource filtering, distance calculations and REST API behavior.
 - Consider database-backed geospatial search when the dataset grows.
 
 ## AI-Assisted Development
 
 This project was built through an AI-assisted development workflow. AI tools supported architecture discussions, coding guidance, debugging, documentation, and prompt engineering. My work included defining the problem and requirements, configuring the Java/MySQL environment, implementing and integrating features with guidance, testing functionality, troubleshooting errors, and reviewing AI-generated output.
 
-The project helped me practice Java backend development, REST API design, database integration, geographic algorithms, and the responsible use of generative AI.
+The project helped me practice Java backend development, REST API design, database integration, geographic algorithms, concurrent request handling, automated testing, cloud deployment, and responsible AI development.
 
 ## Project Evolution
 
 | Version | Scope |
 | --- | --- |
 | **1.0** | MySQL-backed food resource browsing, REST API, borough filtering, initial AI integration |
-| **2.0 (local)** | GPS-based nearby search, Haversine distance sorting, interactive Leaflet map, responsive resource cards, Markdown-rendered AI replies, extended validation and testing |
+| **2.0** | GPS-based nearby search, Haversine distance sorting, interactive Leaflet map, responsive resource cards, Markdown-rendered AI replies, server-side rate limiting, JUnit tests, data verification and Railway cloud deployment |
 
 ---
 
 *This project is a learning and portfolio application. It is not affiliated with the listed food assistance organizations.*
+

@@ -31,8 +31,6 @@ public class ClaudeController {
             ipAddress = httpRequest.getRemoteAddr();
         }
 
-        System.out.println("Rate limit IP: " + ipAddress);
-
         if (question == null || question.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
