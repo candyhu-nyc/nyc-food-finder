@@ -60,6 +60,12 @@ async function askAI() {
             body: JSON.stringify({question})
         });
 
+        if (response.status === 429) {
+            aiResponse.textContent =
+                "Too many requests. Please try again later.";
+            return;
+        }
+
         if (!response.ok) {
             throw new Error("Request failed");
         }
