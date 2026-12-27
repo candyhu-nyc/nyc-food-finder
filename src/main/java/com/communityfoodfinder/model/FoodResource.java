@@ -20,6 +20,14 @@ public class FoodResource {
     private String zipCode;
     private Double latitude;
     private Double longitude;
+    @Column(name = "source_id")
+    private String sourceId;
+    @Column(name = "source_type")
+    private String sourceType;
+    private String phone;
+    private String days;
+    private String hours;
+    private String type;
 
 
     public FoodResource() {
@@ -83,6 +91,51 @@ public class FoodResource {
         this.longitude = longitude;
     }
 
+    public String getSourceId() {
+        return sourceId;
+    }
 
+    public void setSourceId(String sourceId) {
+        this.sourceId = sourceId;
+    }
 
+    public String getSourceType() {
+        return sourceType;
+    }
+
+    public void setSourceType(String sourceType) {
+        this.sourceType = sourceType;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getDays() {
+        return days;
+    }
+
+    public void setDays(String days) {
+        this.days = days;
+    }
+
+    public String getHours() {
+        return hours;
+    }
+
+    public void setHours(String hours) {
+        this.hours = hours;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
 }

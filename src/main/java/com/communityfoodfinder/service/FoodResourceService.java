@@ -8,6 +8,7 @@ import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import com.communityfoodfinder.dto.NearbyFoodResourceDTO;
 
 @Service
 public class FoodResourceService {
@@ -25,9 +26,9 @@ public class FoodResourceService {
             return foodResourceRepository.findByBorough(borough);
         }
     }
-    public List<FoodResource> findNearbyResources( double latitude, double longitude, double radius) {
+    public List<NearbyFoodResourceDTO> findNearbyResources( double latitude, double longitude, double radius) {
         List<FoodResource> allResources = foodResourceRepository.findAll();
-        List<FoodResource> nearbyResources = new ArrayList<>();
+        List<NearbyFoodResourceDTO> nearbyResources = new ArrayList<>();
         for (FoodResource resource : allResources) {
             double distance = DistanceCalculator.calculateDistance(
                     latitude,
@@ -37,17 +38,12 @@ public class FoodResourceService {
             );
 
             if (distance <= radius) {
-                nearbyResources.add(resource);
+                NearbyFoodResourceDTO dto = new NearbyFoodResourceDTO(resource, distance);
+                nearbyResources.add(dto);
             }
         }
 
-        nearbyResources.sort(Comparator.comparingDouble(
-                resource -> DistanceCalculator.calculateDistance(
-                        latitude,
-                        longitude,
-                        resource.getLatitude(),
-                        resource.getLongitude()
-                )));
+        nearbyResources.sort(Comparator.comparingDouble(NearbyFoodResourceDTO::getDistance));
 
         return nearbyResources;
 

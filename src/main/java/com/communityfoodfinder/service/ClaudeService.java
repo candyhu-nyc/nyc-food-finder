@@ -21,8 +21,32 @@ public class ClaudeService {
     }
 
     public String askClaude(String question) {
-        List<FoodResource> resources =
-                foodResourceService.getResources(null);
+        String lowerQuestion = question.toLowerCase();
+        String borough = null;
+        if (lowerQuestion.contains("queens") ||
+            lowerQuestion.contains("皇后区")) {
+            borough = "Queens";
+        } else if (lowerQuestion.contains("brooklyn")||
+                lowerQuestion.contains("布鲁克林")) {
+            borough = "Brooklyn";
+        } else if (lowerQuestion.contains("manhattan")||
+                lowerQuestion.contains("曼哈顿")) {
+            borough = "Manhattan";
+        } else if (lowerQuestion.contains("bronx")||
+                lowerQuestion.contains("布朗克斯")) {
+            borough = "Bronx";
+        } else if (lowerQuestion.contains("staten island")||
+                lowerQuestion.contains("史坦顿岛")) {
+            borough = "Staten Island";
+        }
+
+        List<FoodResource> resources;
+
+        if (borough == null) {
+            resources = List.of();
+        } else {
+            resources = foodResourceService.getResources(borough);
+        }
 
         StringBuilder resourceContext = new StringBuilder();
 
@@ -32,7 +56,16 @@ public class ClaudeService {
                     .append(resource.getBorough())
                     .append("-")
                     .append(resource.getAddress())
+                    .append(" | Type: ")
+                    .append(resource.getType())
+                    .append(" | Days: ")
+                    .append(resource.getDays())
+                    .append(" | Hours: ")
+                    .append(resource.getHours())
+                    .append(" | Phone: ")
+                    .append(resource.getPhone())
                     .append("\n");
+
         }
 
         String systemPrompt = """
@@ -47,17 +80,23 @@ public class ClaudeService {
         5. Respond in the same language as the user.
         6. Remind users to verify service availability before visiting.
         7. Only answer questions related to food assistance.
+        8. If any resource information is missing, blank, or null, state that it is not available. Never invent missing information.
+        9. Service schedules may change. Do not claim that a resource is currently open without verified real-time information.
+        10. If the user asks for specific food resources but no borough has been identified, ask which NYC borough they are looking in before recommending resources.
+        11. By default, recommend up to 3 relevant resources. Keep each recommendation concise and complete.
+        12. 12. Recommend only resources from the provided data，except NYC311 as an approved fallback resource. Do not claim to calculate distances or remember previous conversations.
         """;
+
         MessageCreateParams params = MessageCreateParams.builder()
                 .model(Model.CLAUDE_HAIKU_5_5)
-                .maxTokens(512)
+                .maxTokens(2048)
                 .system(systemPrompt + "\nAvailable food resources:\n"
                         + resourceContext.toString())
                 .addUserMessage(question)
                 .build();
         try {
             Message message = client.messages().create(params);
-
+            System.out.println("Stop reason: " + message.stopReason());
             StringBuilder answer = new StringBuilder();
 
             for (ContentBlock block : message.content()) {
@@ -69,6 +108,7 @@ public class ClaudeService {
             return answer.toString();
 
         } catch (AnthropicException e) {
+            System.err.println(e.getClass().getSimpleName());
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "AI service is temporarily unavailable."

@@ -10,6 +10,38 @@ function createResourceCard(resource) {
     resourceAddress.textContent = resource.address;
     resourceCard.appendChild(resourceName);
     resourceCard.appendChild(resourceAddress);
+    if (typeof resource.distance === "number") {
+        const resourceDistance = document.createElement("p");
+        resourceDistance.textContent =resource.distance.toFixed(1) + " miles away";
+        resourceCard.appendChild(resourceDistance);
+    }
+
+    if (resource.type) {
+        const resourceType = document.createElement("p");
+        resourceType.textContent = "Type: " + resource.type;
+        resourceCard.appendChild(resourceType);
+    }
+
+    if (resource.days) {
+        const resourceDays = document.createElement("p");
+        resourceDays.textContent = "Days: " + resource.days;
+        resourceCard.appendChild(resourceDays);
+    }
+
+    if (resource.hours) {
+        const resourceHours = document.createElement("p");
+        resourceHours.textContent = "Hours: " + resource.hours;
+        resourceCard.appendChild(resourceHours);
+    }
+
+    const resourcePhone = document.createElement("p");
+    if (resource.phone) {
+        resourcePhone.textContent = "Phone: " + resource.phone;
+    } else {
+        resourcePhone.textContent = "Phone: Not available";
+    }
+        resourceCard.appendChild(resourcePhone);
+
     return resourceCard;
 
 }
